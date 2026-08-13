@@ -1,0 +1,12 @@
+# Modèles Piper (volumineux, à copier depuis Telmi Sync.app)
+piper_models/*.onnx
+
+# Packs générés et dossiers de podcasts téléchargés
+*.zip
+*_pack/
+
+# Fichiers temporaires macOS
+.DS_Store
+
+# Dossiers de podcasts (MP3 téléchargés)
+# Les dossiers de travail ne sont pas versionnés
