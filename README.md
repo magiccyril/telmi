@@ -2,21 +2,52 @@
 
 Deux scripts pour créer des packs d'histoires pour ta boîte Telmi à partir de podcasts Radio France.
 
-## Prérequis
+## Installation
 
-À installer une seule fois :
+### 1. Cloner le dépôt
 
 ```bash
-pip3 install mutagen Pillow piper-tts
+git clone https://github.com/ton-compte/telmi.git
+cd telmi
+```
+
+### 2. Dépendances système
+
+```bash
 brew install ffmpeg
+pip3 install mutagen Pillow piper-tts
+```
+
+### 3. Modèle de voix Piper (Béatrice)
+
+Le modèle `.onnx` n'est pas inclus dans le dépôt (trop volumineux). Il est fourni avec **Telmi Sync** — copie-le depuis l'application :
+
+```bash
+cp "/Applications/Telmi Sync.app/Contents/Resources/extraResources/piper/voices/fr_FR-beatrice.onnx" piper_models/
+```
+
+Le fichier de configuration `fr_FR-beatrice.onnx.json` est déjà inclus dans le dépôt.
+
+> Il existe aussi une voix masculine `fr_FR-dantsu.onnx` dans le même dossier si tu veux l'utiliser à la place.
+
+### 4. Vérifier l'installation
+
+```bash
+python3 generate_pack.py
+# doit afficher : Usage: python3 generate_pack.py <dossier_mp3>
+
+python3 download_podcast.py
+# doit afficher : Recherche :
 ```
 
 ---
 
-## Étape 1 — Télécharger un podcast Radio France
+## Utilisation
+
+### Étape 1 — Télécharger un podcast Radio France
 
 ```bash
-python3 /Users/cyril/Code/telmi/download_podcast.py
+python3 download_podcast.py
 ```
 
 Le script te pose deux questions :
@@ -43,21 +74,15 @@ Un fichier `title.png` (couverture du podcast) est aussi téléchargé dans le d
 Tu peux aussi passer l'URL directement :
 
 ```bash
-python3 /Users/cyril/Code/telmi/download_podcast.py https://www.radiofrance.fr/francemusique/podcasts/les-zinstrus
+python3 download_podcast.py https://www.radiofrance.fr/francemusique/podcasts/les-zinstrus
 ```
 
 ---
 
-## Étape 2 — Générer le pack Telmi
+### Étape 2 — Générer le pack Telmi
 
 ```bash
-python3 /Users/cyril/Code/telmi/generate_pack.py /chemin/vers/dossier
-```
-
-Exemple avec le dossier téléchargé à l'étape 1 :
-
-```bash
-python3 /Users/cyril/Code/telmi/generate_pack.py "Les Zinstrus"
+python3 generate_pack.py "Les Zinstrus"
 ```
 
 Le script pose deux questions :
@@ -69,14 +94,16 @@ Le script pose deux questions :
 - Couverture du pack (`title.png`) : 512×512, sans texte — utilise le `title.png` du dossier si présent, sinon la pochette du premier épisode
 - Images d'épisodes : 640×480, avec le titre en cartouche blanc en bas
 
+Le pack est généré dans un dossier `<nom>_pack/` et zippé en `<nom>.zip` dans le même répertoire.
+
 ---
 
-## Étape 3 — Importer dans Telmi Sync
+### Étape 3 — Importer dans Telmi Sync
 
 1. Ouvre **Telmi Sync**
 2. Va dans l'onglet **Bibliothèque**
 3. Clique sur **Importer un pack**
-4. Sélectionne le fichier `.zip` généré (dans le même dossier que tes MP3)
+4. Sélectionne le fichier `.zip` généré
 5. Synchronise avec ta boîte Telmi
 
 ---
