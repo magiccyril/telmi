@@ -1,0 +1,1123 @@
+[
+  {
+    "title": "Les Bestioles",
+    "question": "Quelle série de Bestioles veux-tu écouter ?",
+    "order": "episode",
+    "sections": [
+      {
+        "title": "Bestioles",
+        "radiofrance": "a80ecbd5-df3d-4c9d-bee7-4e3d9efc1974"
+      },
+      {
+        "title": "Bébé'stioles",
+        "radiofrance": "70f2256c-6114-4386-a332-e887a16c0d35"
+      },
+      {
+        "title": "Bestioles de Noël",
+        "radiofrance": "3d0f3958-892e-490d-9546-5841e45751f5"
+      },
+      {
+        "title": "Drôles de Bestioles",
+        "radiofrance": "ae3baef2-dd3b-4b98-8ba2-5fc69ff90a27"
+      },
+      {
+        "title": "Les Bestioles fossiles",
+        "radiofrance": "2ff2ffeb-baa9-4c56-bedb-6f9b754739cb"
+      },
+      {
+        "title": "Les Bestioles olympiques",
+        "radiofrance": "b765d620-09bf-4c7e-9366-6ab55131345f"
+      },
+      {
+        "title": "Les bestioles sous l'océan",
+        "radiofrance": "57350baa-fdc5-476a-b185-09864e1d7c4f"
+      }
+    ],
+    "uuid": "f865aa29-687e-49bb-aa5c-920f86744517",
+    "version": 3
+  },
+  {
+    "title": "Les aventures du professeur Caillou",
+    "radiofrance": "9cfc0cf4-6d0d-4ffa-a327-0c099c366d3c",
+    "exclude": [
+      "bande-annonce"
+    ],
+    "uuid": "cd2d605c-ec92-4d81-ad6b-e9c7d6bcfe45",
+    "version": 3
+  },
+  {
+    "title": "Les Zinstrus",
+    "radiofrance": "493bab46-b04e-4f3b-a705-3b11d0fd61d8",
+    "uuid": "c973902d-52e6-4cf7-b353-18f535311785",
+    "version": 3
+  },
+  {
+    "title": "Les Émotions  petite musique du dedans",
+    "radiofrance": "2b6846b9-6392-4080-90c3-3d8e65e1b126",
+    "uuid": "27c5fe24-71c7-4439-bfde-17bf6b75a039",
+    "version": 3
+  },
+  {
+    "title": "Mini vulgaire",
+    "order": "episode",
+    "sections": [
+      {
+        "title": "Le beurk",
+        "radiofrance": "2d5812f6-4df6-445b-a85f-3180726f0670",
+        "folder": "Mini vulgaire  Le beurk"
+      },
+      {
+        "title": "Les véhicules",
+        "radiofrance": "f1637535-ef56-4085-b911-b7fb1d57faf2",
+        "folder": "Mini vulgaire  les véhicules"
+      }
+    ],
+    "uuid": "ced2bfc9-50ab-4d22-822e-abdc5c03b806",
+    "version": 3
+  },
+  {
+    "title": "Les aventures de Tina",
+    "question": "Quelle aventure de Tina veux-tu écouter ?",
+    "order": "episode",
+    "sections": [
+      {
+        "title": "Tina et la ceinture d'Alexandre le Grand",
+        "radiofrance": "1e5cdc92-6694-45de-a563-a655883bc66c"
+      },
+      {
+        "title": "Tina et le serpent à plumes",
+        "radiofrance": "0bc0d820-a1ef-4696-acb0-434e29713ce5"
+      },
+      {
+        "title": "Tina et le trésor de Néfertiti",
+        "radiofrance": "aa5a95a6-ed30-4cd0-ae84-40d39891949b"
+      },
+      {
+        "title": "Tina et les boucliers de Mars",
+        "radiofrance": "4ed69252-71cd-41ab-a9e7-271c7342d5a5"
+      }
+    ],
+    "uuid": "184bfaf3-1f58-415a-8085-2f0816700e43",
+    "version": 2
+  },
+  {
+    "title": "Chuchote-moi une histoire",
+    "radiofrance": "55ffb3e4-fa69-4a71-b965-b286a992514d",
+    "uuid": "243966df-fa76-4489-b4c2-6d69855b2ded",
+    "version": 3
+  },
+  {
+    "title": "La Grenouille à grande bouche",
+    "radiofrance": "48ec79ae-5fbb-4ae1-a1ca-8a58cbda7d3a",
+    "uuid": "afe67c70-692c-433a-9912-38fa4454bfa1",
+    "version": 3
+  },
+  {
+    "title": "Pierrot et Poupouche",
+    "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+    "include": [
+      "poupouche"
+    ],
+    "uuid": "9485628e-4bcc-4c80-bb12-948bdd871c3f",
+    "version": 4,
+    "intro": "intros/Pierrot et Poupouche.wav"
+  },
+  {
+    "title": "Le Petit Nicolas",
+    "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+    "include": [
+      "petit nicolas"
+    ],
+    "uuid": "5b2ee82b-3bd3-4aee-8f37-b513589412ce",
+    "version": 3,
+    "intro": "intros/Le Petit Nicolas.wav"
+  },
+  {
+    "title": "La Grimm Académie",
+    "question": "Quelle saison de la Grimm Académie veux-tu écouter ?",
+    "order": "episode",
+    "sections": [
+      {
+        "title": "Saison 1",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s01 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 1",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 2",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s02 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 2",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 3",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s03 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 3",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 4",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s04 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 4",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 5",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s05 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 5",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 6",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s06 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 6",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 7",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s07 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 7",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 8",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s08 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 8",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Saison 9",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "include": [
+          "s09 - ep"
+        ],
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Saison 9",
+        "intro": "intros/La Grimm Académie.wav"
+      },
+      {
+        "title": "Épisodes spéciaux",
+        "rss": "https://feeds.360.audion.fm/E3sJ6hSzp9GMagrWSuDZR",
+        "others": true,
+        "exclude": [
+          "bande annonce",
+          "trailer",
+          "[extrait]"
+        ],
+        "folder": "La Grimm Académie - Épisodes spéciaux",
+        "intro": "intros/La Grimm Académie.wav"
+      }
+    ],
+    "uuid": "baf77673-2f50-4c7e-8ff0-6370ae521bd9",
+    "version": 5
+  },
+  {
+    "title": "Belette et Ernest",
+    "order": "episode",
+    "rss": "https://feeds.acast.com/public/shows/66d9847129a27e31671c0cab",
+    "uuid": "d3c9fec8-181c-4a44-ba9d-163e0f07c766",
+    "version": 7
+  },
+  {
+    "title": "Petit Lapin",
+    "rss": "https://feeds.audiomeans.fr/feed/4c0fae34-f24c-4651-b98d-9dd220de41ea.xml",
+    "uuid": "a11c6ecc-e4a1-455c-9f1b-420d3a709b49",
+    "version": 2
+  },
+  {
+    "title": "À l'écoute !",
+    "rss": "https://feeds.podcastics.com/podcastics/podcasts/rss/3402_0fa49016d82856993dcc9a0b1053a282.rss",
+    "uuid": "e4ea06e9-876c-4f6b-b484-095b29408837",
+    "version": 2
+  },
+  {
+    "title": "Wild, le podcast animalier",
+    "question": "Quels animaux veux-tu découvrir ?",
+    "order": "episode",
+    "latest": 10,
+    "sections": [
+      {
+        "title": "Animaux de la mer",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "poisson",
+          "requin",
+          "dauphin",
+          "pieuvre",
+          "poulpe",
+          "meduse",
+          "phoque",
+          "otarie",
+          "orque",
+          "cachalot",
+          "baleine",
+          "rorqual",
+          "globiceph",
+          "merou",
+          "corb",
+          "daurade",
+          "thon rouge",
+          "hippocampe",
+          "oursin",
+          "etoile de mer",
+          "crabe",
+          "bernard",
+          "nacre",
+          "gorgone",
+          "posidonie",
+          "diable des mers",
+          "raie",
+          "echinoderme",
+          "elephants de mer",
+          "vaches des mers",
+          "sous-marine",
+          "calmar",
+          "homard",
+          "crevette",
+          "anguille",
+          "lamantin",
+          "narval",
+          "morse"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214",
+          "prehistorique",
+          "chien",
+          "corbeau",
+          "pleurosaurus",
+          "mosasaurus",
+          "cryptoclidus"
+        ],
+        "folder": "Wild - Animaux de la mer",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Oiseaux",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "oiseau",
+          "corbeau",
+          "chouette",
+          "hibou",
+          "aigle",
+          "faucon",
+          "vautour",
+          "busard",
+          "heron",
+          "cigogne",
+          "cygne",
+          "flamant",
+          "goeland",
+          "mouette",
+          "puffin",
+          "colibri",
+          "martin pecheur",
+          "sarcelle",
+          "pie grieche",
+          "souimanga",
+          "manchot",
+          "creatures volantes",
+          "perroquet",
+          "pingouin",
+          "rouge-gorge",
+          "mesange",
+          "moineau",
+          "hirondelle",
+          "pelican",
+          "autruche",
+          "paon",
+          "canard",
+          "pic vert",
+          "toucan",
+          "albatros",
+          "macareux",
+          "rapace"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214",
+          "dinosaure"
+        ],
+        "folder": "Wild - Oiseaux",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Insectes et petites bêtes",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "insecte",
+          "abeille",
+          "bourdon",
+          "papillon",
+          "araignee",
+          "libellule",
+          "sauterelle",
+          "criquet",
+          "cigale",
+          "termite",
+          "lucane",
+          "vers lumineux",
+          "petites betes",
+          "petit peuple du minuscule",
+          "fourmi",
+          "coccinelle",
+          "escargot",
+          "limace",
+          "scarabee",
+          "ver de terre",
+          "luciole",
+          "moustique",
+          "guepe",
+          "scorpion",
+          "mille-pattes",
+          "chenille"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214"
+        ],
+        "folder": "Wild - Insectes et petites bêtes",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Reptiles et grenouilles",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "tortue",
+          "croco",
+          "iguane",
+          "komodo",
+          "cameleon",
+          "serpent",
+          "boa",
+          "grenouille",
+          "crapaud",
+          "triton",
+          "lezard",
+          "salamandre",
+          "gecko",
+          "vipere",
+          "cobra",
+          "python",
+          "alligator",
+          "varan"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214",
+          "sarcosuchus",
+          "pleurosaurus",
+          "des mers"
+        ],
+        "folder": "Wild - Reptiles et grenouilles",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Dinosaures et animaux préhistoriques",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "dino",
+          "prehistorique",
+          "mammouth",
+          "cryptoclidus",
+          "pleurosaurus",
+          "mosasaurus",
+          "sarcosuchus",
+          "fossile",
+          "tyrannosaure",
+          "megalodon"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214",
+          "przewalski"
+        ],
+        "folder": "Wild - Dinosaures et animaux préhistoriques",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Animaux de la maison et de la ferme",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "chien",
+          "chat ",
+          "chats",
+          "cheval",
+          "chevaux",
+          "l'ane",
+          "chevre",
+          "lapin",
+          "taureau",
+          "alpaga",
+          "vache",
+          "cochon",
+          "mouton",
+          "poule",
+          "hamster",
+          "cochon d'inde",
+          "brebis"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214",
+          "requin",
+          "przewalski",
+          "mouflon",
+          "vaches des mers",
+          "vache aquatique"
+        ],
+        "folder": "Wild - Animaux de la maison et de la ferme",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Animaux de nos forêts et montagnes",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "renard",
+          "loup",
+          "lynx",
+          "cerf",
+          "sanglier",
+          "ecureuil",
+          "herisson",
+          "marmotte",
+          "bouquetin",
+          "castor",
+          "loutre",
+          "chauve-souris",
+          "mouflon",
+          "les rats",
+          "bison",
+          "chevreuil",
+          "blaireau",
+          "belette",
+          "taupe",
+          "chamois",
+          "souris",
+          "hermine",
+          "fouine"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214",
+          "lucane"
+        ],
+        "folder": "Wild - Animaux de nos forêts et montagnes",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Animaux du bout du monde",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "include": [
+          "girafe",
+          "hyene",
+          "tigre",
+          "leopard",
+          "hippos",
+          "rhino",
+          "elephant",
+          "panthere",
+          "guepard",
+          "le lion",
+          "les lions",
+          "zebre",
+          "chameau",
+          "dromadaire",
+          "mangouste",
+          "phacochere",
+          "buffle",
+          "antilope",
+          "coyote",
+          "ours noirs",
+          "ours du canada",
+          "caribou",
+          "renne",
+          "panda",
+          "lemurien",
+          "chimpanze",
+          "singe",
+          "orang",
+          "gorille",
+          "hyrax",
+          "bettong",
+          "krikri",
+          "przewalski",
+          "kangourou",
+          "koala",
+          "paresseux",
+          "tapir",
+          "jaguar",
+          "puma",
+          "gazelle",
+          "gnou",
+          "okapi",
+          "suricate",
+          "ornithorynque",
+          "yack",
+          "ours polaire",
+          "ours brun",
+          "fourmilier",
+          "tatou",
+          "loup arctique"
+        ],
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes",
+          "heroine",
+          "jane goodall",
+          "sea sheperd",
+          "et compagnie",
+          "l214",
+          "de mer",
+          "des mers",
+          "millions",
+          "aigle"
+        ],
+        "folder": "Wild - Animaux du bout du monde",
+        "intro": "intros/Wild.wav"
+      },
+      {
+        "title": "Rencontres et épisodes spéciaux",
+        "rss": "https://feeds.acast.com/public/shows/64b6753c923f19001147e161",
+        "others": true,
+        "exclude": [
+          "bande-annonce",
+          "bande annonce",
+          "mini mondes"
+        ],
+        "folder": "Wild - Rencontres et épisodes spéciaux",
+        "intro": "intros/Wild.wav"
+      }
+    ],
+    "uuid": "2641d957-b309-4b6d-a2e3-58d968b4fd58",
+    "version": 7
+  },
+  {
+    "title": "Les Odyssées",
+    "question": "Quel genre d'histoire veux-tu écouter ?",
+    "order": "episode",
+    "latest": 10,
+    "sections": [
+      {
+        "title": "Contes, mythes et grands romans",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "iliade",
+          "1001 nuits",
+          "roi arthur",
+          "fee morgane",
+          "robinson crusoe",
+          "jules verne",
+          "alexandre dumas",
+          "grands maitres du mystere",
+          "ile au tresor",
+          "alice au pays",
+          "peter pan",
+          "quatre filles",
+          "moliere",
+          "saga viking"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes"
+        ],
+        "folder": "Les Odyssées - Contes, mythes et grands romans"
+      },
+      {
+        "title": "Antiquité",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "socrate",
+          "spartacus",
+          "vercingetorix",
+          "cleopatre",
+          "ramses",
+          "zenobie"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes",
+          "raconte par"
+        ],
+        "folder": "Les Odyssées - Antiquité"
+      },
+      {
+        "title": "Rois, reines et chevaliers",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "puyi",
+          "tomoe gozen",
+          "yasuke",
+          "jeanne d'arc",
+          "napoleon",
+          "alienor",
+          "chevalier d'eon",
+          "masque de fer",
+          "elizabeth i",
+          "jeanne de brigue",
+          "jeanne de belleville",
+          "affaire des poisons",
+          "cartouche"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes",
+          "alexandre dumas"
+        ],
+        "folder": "Les Odyssées - Rois, reines et chevaliers"
+      },
+      {
+        "title": "Combats pour la liberté",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "mandela",
+          "martin luther king",
+          "harriet tubman",
+          "sitting bull",
+          "simone veil",
+          "badinter",
+          "victorine brocher",
+          "pauline leon",
+          "bouboulina",
+          "helen keller",
+          "seconde guerre mondiale",
+          "nancy wake",
+          "josephine baker",
+          "belle-ile",
+          "alexandre jacob"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes"
+        ],
+        "folder": "Les Odyssées - Combats pour la liberté"
+      },
+      {
+        "title": "Explorateurs et aventurières",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "shackleton",
+          "david-neel",
+          "livingstone",
+          "marco polo",
+          "christophe colomb",
+          "magellan",
+          "percy fawcett",
+          "sacagawea",
+          "nellie bly",
+          "jeanne barret",
+          "lady stanhope",
+          "ella maillart",
+          "cholitas",
+          "pole nord",
+          "erebus",
+          "guillaumet",
+          "amelia earhart",
+          "marie marvingt",
+          "narcisse pelletier",
+          "ballon de la liberte",
+          "pizarro",
+          "camille du gast"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes"
+        ],
+        "folder": "Les Odyssées - Explorateurs et aventurières"
+      },
+      {
+        "title": "Sciences et grandes découvertes",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "jane goodall",
+          "marie curie",
+          "mary anning",
+          "rosalind franklin",
+          "rachel carson",
+          "krafft",
+          "abysses",
+          "lascaux",
+          "cosquer",
+          "otzi",
+          "epave du titanic",
+          "toutankhamon",
+          "abu simbel",
+          "gengis khan",
+          "apollo",
+          "anita conti",
+          "vincent munier",
+          "monstre des profondeurs",
+          "gustave eiffel",
+          "loch ness"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes"
+        ],
+        "folder": "Les Odyssées - Sciences et grandes découvertes"
+      },
+      {
+        "title": "Musées, châteaux et grands artistes",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "odyssees du louvre",
+          "musees d'orsay",
+          "chateau de versailles",
+          "odyssees symphoniques",
+          "leonard de vinci",
+          "frida kahlo"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes"
+        ],
+        "folder": "Les Odyssées - Musées, châteaux et grands artistes"
+      },
+      {
+        "title": "Pirates, mystères et faits divers",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "anne bonny",
+          "ching shih",
+          "alcatraz",
+          "al capone",
+          "roswell",
+          "orson welles",
+          "fantome du chateau",
+          "orphelins du titanic",
+          "calamity jane",
+          "houdini"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes"
+        ],
+        "folder": "Les Odyssées - Pirates, mystères et faits divers"
+      },
+      {
+        "title": "Spectacle et sport",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "include": [
+          "florence foster",
+          "alice guy",
+          "sarah bernhardt",
+          "oum kalthoum",
+          "celine dion",
+          "rosa bouglione",
+          "eugenie brazier",
+          "surya bonaly",
+          "passion foot"
+        ],
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes"
+        ],
+        "folder": "Les Odyssées - Spectacle et sport"
+      },
+      {
+        "title": "Autres histoires",
+        "radiofrance": "c361798b-d6e3-4282-ba0a-ebb051b9e424",
+        "others": true,
+        "exclude": [
+          "bande annonce",
+          "bande-annonce",
+          "bientot de nouveaux episodes",
+          "odysees du dimanche",
+          "sheherazade conteuse",
+          "aladin et le sorcier",
+          "aventures de sindbad",
+          "trois princes amoureux",
+          "plaisirs de l'ile enchantee",
+          "raconte par"
+        ],
+        "folder": "Les Odyssées - Autres histoires"
+      }
+    ],
+    "uuid": "5154b8f5-43aa-4fbd-beda-6e23fba14cf1",
+    "version": 4
+  },
+  {
+    "title": "Encore une histoire",
+    "question": "Quelle histoire veux-tu écouter ?",
+    "order": "episode",
+    "latest": 10,
+    "sections": [
+      {
+        "title": "Floutch",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "floutch"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Floutch"
+      },
+      {
+        "title": "Le voyage dans le temps",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "voyage dans le temps"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Le voyage dans le temps"
+      },
+      {
+        "title": "Les folles vacances de Koolaya",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "folles vacances de koolaya"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Les folles vacances de Koolaya"
+      },
+      {
+        "title": "Les vacances extraordinaires - Saison 1",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "vacances extraordinaires partie",
+          "vacances extraordinaires - partie"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Les vacances extraordinaires - Saison 1"
+      },
+      {
+        "title": "Les vacances extraordinaires - Saison 2",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "vacances extraordinaires - saison 2 - episode"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Les vacances extraordinaires - Saison 2"
+      },
+      {
+        "title": "Les vacances extraordinaires - Saison 3",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "vacances extraordinaires saison 3 - episode"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Les vacances extraordinaires - Saison 3"
+      },
+      {
+        "title": "Les vacances extraordinaires - Saison 4",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "vacances extraordinaires s4e"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Les vacances extraordinaires - Saison 4"
+      },
+      {
+        "title": "Les Primaires",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "les primaires"
+        ],
+        "exclude": [
+          "les primaires - episode",
+          "integrale"
+        ],
+        "folder": "Encore une histoire - Les Primaires"
+      },
+      {
+        "title": "Le maître d'école le plus zinzin du monde",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "zinzin"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Le maître d'école le plus zinzin du monde"
+      },
+      {
+        "title": "Mystère au camping",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "mystere au camping"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Mystère au camping"
+      },
+      {
+        "title": "Chili à l'école des fantômes - Saison 1",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "chili a l'ecole des fantomes"
+        ],
+        "exclude": [
+          "s02e"
+        ],
+        "folder": "Encore une histoire - Chili à l'école des fantômes - Saison 1"
+      },
+      {
+        "title": "Chili à l'école des fantômes - Saison 2",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "s02e"
+        ],
+        "exclude": [],
+        "folder": "Encore une histoire - Chili à l'école des fantômes - Saison 2"
+      },
+      {
+        "title": "Ali dans les étoiles",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "ali dans les etoiles"
+        ],
+        "exclude": [
+          "complet"
+        ],
+        "folder": "Encore une histoire - Ali dans les étoiles"
+      },
+      {
+        "title": "Bolduc",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "bolduc"
+        ],
+        "exclude": [
+          "min. d",
+          "interview",
+          "spectacle",
+          "tomy, bolduc"
+        ],
+        "folder": "Encore une histoire - Bolduc"
+      },
+      {
+        "title": "Histoires de Noël",
+        "rss": "https://feeds.acast.com/public/shows/670d1795df4dd6f896655670",
+        "include": [
+          "atelier secret du pere noel",
+          "revolution de noel",
+          "koolaya et le concours de noel",
+          "koolaya et le mystere de noel"
+        ],
+        "exclude": [
+          "rediff"
+        ],
+        "folder": "Encore une histoire - Histoires de Noël"
+      }
+    ],
+    "uuid": "0fc86460-687e-4a1e-8306-c9c5052e7f23",
+    "version": 2
+  }
+]

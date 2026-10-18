@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
 """
-Télécharge tous les épisodes d'un podcast Radio France et les convertit en MP3 avec tags ID3.
-Usage : python3 download_podcast.py                          # mode recherche interactif
-         python3 download_podcast.py <URL_podcast>            # URL directe
+Télécharge les épisodes d'un podcast (Radio France ou flux RSS) et les convertit en MP3 avec tags ID3.
+Usage : python3 download_podcast.py                          # mode recherche interactif (Radio France)
+         python3 download_podcast.py <URL_podcast>            # URL Radio France ou URL d'un flux RSS
          python3 download_podcast.py <URL_podcast> <dossier>  # URL + dossier de sortie
 """
 
+import hashlib
 import json
 import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional, Union
 
 API_BASE = "https://api.radiofrance.fr/v1"
 HEADERS = {
@@ -31,6 +35,7 @@ STATIONS = {
     "6": "FIP",
     "7": "Mouv'",
 }
+ITUNES_NS = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 
 
 # --- API ---
@@ -164,20 +169,14 @@ def download_file(url: str, dest: Path) -> None:
         shutil.copyfileobj(resp, f)
 
 
-def download_show_cover(episodes: list, out_dir: Path) -> None:
-    """Télécharge la couverture du podcast (commune à tous les épisodes) en title.png."""
+def download_show_cover(cover_url: Optional[str], out_dir: Path) -> None:
+    """Télécharge la couverture du podcast en title.png (utilisée par generate_pack.py)."""
     title_png = out_dir / "title.png"
-    if title_png.exists():
-        return
-    if not episodes:
-        return
-    ep = episodes[0]["diffusions"]
-    img_url = get_image_url(ep.get("visuals", []), ep.get("mainImage"))
-    if not img_url:
+    if title_png.exists() or not cover_url:
         return
     tmp = out_dir / "_tmp_cover.jpg"
     try:
-        download_file(img_url, tmp)
+        download_file(cover_url, tmp)
         subprocess.run(
             ["ffmpeg", "-i", str(tmp), str(title_png), "-y", "-loglevel", "quiet"],
             check=True,
@@ -194,6 +193,8 @@ def convert_to_mp3(src: Path, dest: Path, title: str, date_str: str, cover: Opti
     cmd = ["ffmpeg", "-i", str(src)]
     if cover:
         cmd += ["-i", str(cover), "-map", "0:a", "-map", "1:v", "-disposition:v", "attached_pic"]
+    else:
+        cmd += ["-map", "0:a"]
     cmd += [
         "-codec:a", "libmp3lame", "-b:a", "128k", "-ar", "44100",
         "-id3v2_version", "3",
@@ -204,96 +205,274 @@ def convert_to_mp3(src: Path, dest: Path, title: str, date_str: str, cover: Opti
     subprocess.run(cmd, check=True)
 
 
-# --- Main ---
+# --- Sources ---
+#
+# Chaque source renvoie (titre_du_show, url_couverture, épisodes), où chaque épisode est un
+# dict {title, timestamp, image_url, audio}. `audio` est une URL, ou une fonction qui la
+# renvoie : chez Radio France, la résoudre coûte des appels API, on ne le fait donc que pour
+# les épisodes réellement téléchargés.
+
+Episode = dict
+AudioRef = Union[str, Callable[[], Optional[str]], None]
+
+
+def radiofrance_episodes(show_id: str, show_title: str = ""):
+    episodes = []
+    for item in get_all_episodes(show_id):
+        ep = item["diffusions"]
+        manif_ids = ep.get("relationships", {}).get("manifestations", [])
+        episodes.append({
+            "title": ep["title"],
+            "timestamp": ep.get("startTime", 0),
+            "image_url": get_image_url(ep.get("visuals", []), ep.get("mainImage")),
+            "audio": (lambda ids=manif_ids: get_audio_url(ids)),
+        })
+    episodes.sort(key=lambda e: e["timestamp"], reverse=True)
+    cover = episodes[0]["image_url"] if episodes else None
+    return show_title, cover, episodes
+
+
+def rss_episodes(feed_url: str):
+    req = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req) as resp:
+        channel = ET.fromstring(resp.read()).find("channel")
+    if channel is None:
+        raise SystemExit(f"Flux RSS invalide : {feed_url}")
+
+    def image_of(node) -> Optional[str]:
+        img = node.find(f"{ITUNES_NS}image")
+        if img is not None and img.get("href"):
+            return img.get("href")
+        return node.findtext("image/url")
+
+    channel_image = image_of(channel)
+    episodes = []
+    for item in channel.findall("item"):
+        enclosure = item.find("enclosure")
+        if enclosure is None or not enclosure.get("url"):
+            continue
+        try:
+            timestamp = int(parsedate_to_datetime(item.findtext("pubDate", "")).timestamp())
+        except (TypeError, ValueError):
+            timestamp = 0
+        episodes.append({
+            "title": (item.findtext("title") or "").strip(),
+            "timestamp": timestamp,
+            "image_url": image_of(item) or channel_image,
+            "audio": enclosure.get("url"),
+        })
+    episodes.sort(key=lambda e: e["timestamp"], reverse=True)
+    return (channel.findtext("title") or "").strip(), channel_image, episodes
+
+
+# --- Filtre par titre ---
+
+def normalize(text: str) -> str:
+    """Minuscules, sans accents ni espaces insécables : « Poupouche » == « poupouche »."""
+    text = unicodedata.normalize("NFKD", text.replace("\xa0", " "))
+    return "".join(c for c in text if not unicodedata.combining(c)).casefold()
+
+
+def filter_episodes(episodes: list, include: Optional[list] = None, exclude: Optional[list] = None) -> list:
+    """Garde les épisodes dont le titre contient au moins un mot de `include` (tous si vide)
+    et aucun mot de `exclude`."""
+    inc = [normalize(w) for w in include or []]
+    exc = [normalize(w) for w in exclude or []]
+
+    def keep(ep: Episode) -> bool:
+        title = normalize(ep["title"])
+        if inc and not any(w in title for w in inc):
+            return False
+        return not any(w in title for w in exc)
+
+    return [ep for ep in episodes if keep(ep)]
+
+
+# --- Synchronisation d'un dossier ---
 
 def safe_name(text: str, max_len: int = 60) -> str:
     return re.sub(r"[^\w\s-]", "", text).strip().replace(" ", "_")[:max_len]
 
 
 def safe_folder_name(text: str) -> str:
-    return re.sub(r"[/\\:*?\"<>|]", "", text).strip()
+    return re.sub(r"[/\\:*?\"<>|]", "", text.replace("\xa0", " ")).strip()
 
 
-def find_existing(out_dir: Path, title: str) -> Optional[Path]:
-    """Cherche un MP3 existant par titre, quel que soit son préfixe numérique."""
-    target = safe_name(title)
+def match_key(name: str, numbered: bool = True) -> str:
+    """Clé de comparaison d'un nom de fichier. Normalise en NFC (selon l'outil qui les a créés,
+    des noms ont leurs accents décomposés) et confond espaces, espaces insécables et « _ »
+    (Radio France retouche parfois la typographie d'un titre). `numbered` : `name` est un nom de
+    fichier, dont on retire le préfixe d'ordre `NN_`. Jamais sur un nom tiré d'un titre : un
+    titre qui commence par un nombre (« 10. Qui apprivoise qui ») perdrait ce nombre et ne
+    correspondrait plus à son fichier `01_10_Qui_apprivoise_qui.mp3`."""
+    if numbered:
+        name = re.sub(r"^\d+_", "", name)
+    return re.sub(r"[\s_]+", "_", unicodedata.normalize("NFC", name))
+
+
+def assign_stems(episodes: list) -> list:
+    """Fixe ep["stem"], le nom de fichier (sans préfixe d'ordre) de chaque épisode : safe_name
+    du titre, tronqué à 60 caractères. Deux titres longs qui ne diffèrent qu'après le 60e
+    caractère (« Nancy Wake, … - Épisode 1 » / « … - Épisode 2 ») donneraient le même fichier, et
+    l'un des deux serait perdu : seuls ceux-là reçoivent un suffixe tiré du titre complet. Les
+    autres noms ne changent pas, pour que les fichiers déjà téléchargés restent reconnus.
+    Deux titres identiques à la ponctuation près restent un seul épisode (doublon du flux)."""
+    groups: dict = {}
+    for ep in episodes:
+        groups.setdefault(match_key(safe_name(ep["title"]), numbered=False), []).append(ep)
+    for eps in groups.values():
+        fulls = {match_key(safe_name(ep["title"], max_len=10**6), numbered=False) for ep in eps}
+        for ep in eps:
+            stem = safe_name(ep["title"])
+            if len(fulls) > 1:
+                full = safe_name(ep["title"], max_len=10**6)
+                stem = f"{stem[:53]}_{hashlib.sha1(full.encode()).hexdigest()[:6]}"
+            ep["stem"] = stem
+    return episodes
+
+
+def dedupe_episodes(episodes: list) -> list:
+    """Retire les doublons du flux, c'est-à-dire les épisodes qui aboutissent au même fichier
+    (« Les magiques Rennes de Noël » et « … ! » dans Wild). On garde le premier dans l'ordre de
+    la liste. Sinon, ce fichier unique recevrait tour à tour les deux numéros d'ordre : renommé à
+    chaque lancement, et pack régénéré pour rien."""
+    seen, out = set(), []
+    for ep in episodes:
+        key = match_key(ep_stem(ep), numbered=False)
+        if key not in seen:
+            seen.add(key)
+            out.append(ep)
+    return out
+
+
+def ep_stem(ep: dict) -> str:
+    return ep.get("stem") or safe_name(ep["title"])
+
+
+def find_existing(out_dir: Path, title: str, stem: Optional[str] = None) -> Optional[Path]:
+    """Cherche un MP3 existant par titre (ou par `stem`, cf. assign_stems), quel que soit son
+    préfixe numérique."""
+    target = match_key(stem or safe_name(title), numbered=False)
     for f in out_dir.glob("*.mp3"):
-        if target in f.stem:
+        if match_key(f.stem) == target:
             return f
     return None
 
 
-def renumber_files(out_dir: Path, episodes: list) -> None:
-    """Renomme les fichiers pour maintenir l'ordre correct après ajout de nouveaux épisodes."""
-    total = len(episodes)
-    pad = len(str(total))
-    for idx, item in enumerate(episodes, start=1):
-        title = item["diffusions"]["title"]
-        existing = find_existing(out_dir, title)
+# --- Ordre « episode » ---
+#
+# Motifs de numérotation, testés dans l'ordre sur le titre normalisé (minuscules, sans accents).
+# Chacun donne la clé de la série (ce qui identifie ses épisodes entre eux) et le numéro.
+_EPISODE_PATTERNS = [
+    # « Cendrillon [S01 - EP08] », « S4E01 », « S02E03 » : la série est la saison
+    (re.compile(r"\bs(\d+)\s*-?\s*ep?\s*(\d+)"), lambda m, t: (f"saison {int(m.group(1))}", int(m.group(2)))),
+    # « 10. Qui apprivoise qui » : toute la liste est une même série
+    (re.compile(r"^\s*(\d+)\s*[.)]\s"), lambda m, t: ("", int(m.group(1)))),
+    # « Les Odyssées du Louvre 3/15 : … »
+    (re.compile(r"(\d+)\s*/\s*\d+"), lambda m, t: (t[:m.start()], int(m.group(1)))),
+    # « … - Épisode 2 », « (Ep.1) », « Ép1 », « EP03 … », « (2e épisode) », « (Partie 2) »,
+    # « PART 1 … », « 1ère partie »
+    (re.compile(r"(?:\bepisode|\bep\.?|\bpart(?:ie)?)\s*(\d+)|\((\d+)(?:er|e|eme)\s+episode\)"
+                r"|\b(\d+)(?:ere|eme|e)\s+partie"),
+     lambda m, t: (t[:m.start()] or _series_after(t[m.end():]), int(m.group(1) or m.group(2) or m.group(3)))),
+]
+
+
+def _series_after(rest: str) -> str:
+    """Nom de série quand le numéro est en tête (« EP01 Mystère au camping - Dimanche : … ») : le
+    texte qui suit, jusqu'au premier séparateur. Sans ça, tous les « EP01 … » d'une section
+    (Bolduc, Chili…) formeraient une seule et même série."""
+    rest = rest.strip(" -:,")
+    return re.split(r"\s+-\s+|\s*:\s|,|\s\(", rest)[0]
+
+
+def episode_number(title: str):
+    """(clé de série, numéro) si le titre porte un numéro d'épisode, sinon None."""
+    t = normalize(title).strip()
+    for pattern, key in _EPISODE_PATTERNS:
+        m = pattern.search(t)
+        if m:
+            series, num = key(m, t)
+            return series.strip(" -:,([").strip(), num
+    return None
+
+
+def episode_order(episodes: list) -> list:
+    """Remet chaque série dans l'ordre de ses numéros d'épisode, à la place de son épisode le plus
+    récent. Les épisodes sans numéro gardent leur place (du plus récent au plus ancien). Trier
+    simplement par numéro mélangerait les séries d'un même thème (tous les « 1/x » en tête)."""
+    groups: dict = {}
+    for ep in episodes:
+        n = episode_number(ep["title"])
+        groups.setdefault(n[0] if n else id(ep), []).append((n[1] if n else 0, ep))
+    out, done = [], set()
+    for ep in episodes:  # du plus récent au plus ancien
+        n = episode_number(ep["title"])
+        key = n[0] if n else id(ep)
+        if key in done:
+            continue
+        done.add(key)
+        out += [e for _, e in sorted(groups[key], key=lambda x: (x[0], x[1]["timestamp"]))]
+    return out
+
+
+def renumber_files(out_dir: Path, episodes: list) -> int:
+    """Renomme les fichiers pour qu'ils suivent l'ordre de `episodes` (après un ajout, ou un
+    changement d'ordre). Renvoie le nombre de fichiers renommés. Sans risque d'écrasement : le
+    nom contient le titre, donc deux épisodes n'ont jamais le même nom cible."""
+    renamed = 0
+    pad = len(str(len(episodes)))
+    for idx, ep in enumerate(episodes, start=1):
+        existing = find_existing(out_dir, ep["title"], ep_stem(ep))
         if not existing:
             continue
-        expected = out_dir / f"{str(idx).zfill(pad)}_{safe_name(title)}.mp3"
-        if existing != expected:
+        expected = out_dir / f"{str(idx).zfill(pad)}_{ep_stem(ep)}.mp3"
+        # Comparer en NFC : le partage SMB renvoie les noms accentués en NFD, et ils
+        # paraîtraient toujours différents (pack régénéré à chaque lancement pour rien)
+        if unicodedata.normalize("NFC", existing.name) != unicodedata.normalize("NFC", expected.name):
             existing.rename(expected)
+            renamed += 1
+    return renamed
 
 
-def main() -> None:
-    if len(sys.argv) < 2:
-        show_id, show_title = pick_show_interactively()
-        out_dir = Path(safe_folder_name(show_title))
-    else:
-        podcast_url = sys.argv[1].rstrip("/")
-        slug = podcast_url.split("/")[-1]
-        out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(slug)
-        print(f"Recherche du podcast '{slug}'...")
-        show_id, show_title = get_show_id(slug)
-        print(f"Trouvé : {show_title} (id: {show_id})")
-
-    print("Récupération des épisodes...")
-    episodes = get_all_episodes(show_id)
-
-    # Tri antichronologique (plus récent en premier = 001)
-    episodes.sort(key=lambda x: x["diffusions"].get("startTime", 0), reverse=True)
+def sync_folder(episodes: list, out_dir: Path, cover_url: Optional[str] = None) -> int:
+    """Télécharge dans out_dir les épisodes absents, renumérote, et renvoie le nombre de fichiers
+    ajoutés ou renommés (le pack est à régénérer s'il est non nul).
+    `episodes` doit être trié du plus récent au plus ancien (le plus récent = 01_)."""
+    episodes = dedupe_episodes(assign_stems(episodes))
     total = len(episodes)
-    print(f"{total} épisode(s) trouvé(s)\n")
-
     out_dir.mkdir(parents=True, exist_ok=True)
-    download_show_cover(episodes, out_dir)
+    download_show_cover(cover_url, out_dir)
 
     pad = len(str(total))
     new_count = 0
 
-    for idx, item in enumerate(episodes, start=1):
-        ep = item["diffusions"]
+    for idx, ep in enumerate(episodes, start=1):
         title = ep["title"]
-        timestamp = ep.get("startTime", 0)
-        date_str = datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d")
+        date_str = datetime.fromtimestamp(ep["timestamp"]).strftime("%Y-%m-%d")
         num = str(idx).zfill(pad)
 
-        if find_existing(out_dir, title):
-            print(f"[{idx}/{total}] Déjà téléchargé : {title}")
+        if find_existing(out_dir, title, ep_stem(ep)):
             continue
 
         print(f"[{idx}/{total}] {title} ({date_str})")
 
-        manif_ids = ep.get("relationships", {}).get("manifestations", [])
-        audio_url = get_audio_url(manif_ids)
+        audio_url = ep["audio"]() if callable(ep["audio"]) else ep["audio"]
         if not audio_url:
             print(f"  → Pas d'audio disponible, épisode ignoré")
             continue
 
-        img_url = get_image_url(ep.get("visuals", []), ep.get("mainImage"))
-        mp3_path = out_dir / f"{num}_{safe_name(title)}.mp3"
-        tmp_audio = out_dir / f"_tmp_{num}.m4a"
+        mp3_path = out_dir / f"{num}_{ep_stem(ep)}.mp3"
+        tmp_audio = out_dir / f"_tmp_{num}.audio"
         tmp_img = out_dir / f"_tmp_{num}.jpg"
 
         try:
             download_file(audio_url, tmp_audio)
 
             cover = None
-            if img_url:
+            if ep["image_url"]:
                 try:
-                    download_file(img_url, tmp_img)
+                    download_file(ep["image_url"], tmp_img)
                     cover = tmp_img
                 except Exception:
                     pass
@@ -301,20 +480,57 @@ def main() -> None:
             convert_to_mp3(tmp_audio, mp3_path, title, date_str, cover)
             print(f"  → {mp3_path.name}")
             new_count += 1
-        except Exception as e:
-            print(f"  → Erreur : {e}")
+        except BaseException as e:
+            # Y compris Ctrl-C : un MP3 à moitié écrit serait pris pour un épisode déjà
+            # téléchargé au lancement suivant, et ne serait jamais refait.
             if mp3_path.exists():
                 mp3_path.unlink()
+            if not isinstance(e, Exception):
+                raise
+            print(f"  → Erreur : {e}")
         finally:
             if tmp_audio.exists():
                 tmp_audio.unlink()
             if tmp_img.exists():
                 tmp_img.unlink()
 
-    if new_count > 0:
-        print(f"\nRenumérotation des fichiers...")
-        renumber_files(out_dir, episodes)
+    # Toujours : l'ordre peut changer sans nouvel épisode (option « order »)
+    renamed = renumber_files(out_dir, episodes)
 
+    expected = {match_key(ep_stem(ep), numbered=False) for ep in episodes}
+    orphans = [f.name for f in out_dir.glob("*.mp3") if match_key(f.stem) not in expected]
+    if orphans:
+        print(f"  ⚠ {len(orphans)} fichier(s) absent(s) du flux ou exclu(s) par le filtre, "
+              f"conservé(s) mais à vérifier : {', '.join(orphans[:3])}{'…' if len(orphans) > 3 else ''}")
+
+    return new_count + renamed
+
+
+# --- Main ---
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        show_id, show_title = pick_show_interactively()
+        out_dir = Path(safe_folder_name(show_title))
+        show_title, cover, episodes = radiofrance_episodes(show_id, show_title)
+    else:
+        podcast_url = sys.argv[1].rstrip("/")
+        if "radiofrance.fr" in podcast_url:
+            slug = podcast_url.split("/")[-1]
+            print(f"Recherche du podcast '{slug}'...")
+            show_id, show_title = get_show_id(slug)
+            print(f"Trouvé : {show_title} (id: {show_id})")
+            print("Récupération des épisodes...")
+            show_title, cover, episodes = radiofrance_episodes(show_id, show_title)
+            default_dir = slug
+        else:
+            print("Lecture du flux RSS...")
+            show_title, cover, episodes = rss_episodes(podcast_url)
+            default_dir = safe_folder_name(show_title)
+        out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(default_dir)
+
+    print(f"{len(episodes)} épisode(s) trouvé(s)\n")
+    new_count = sync_folder(episodes, out_dir, cover)
     print(f"\nTerminé. {new_count} nouvel(aux) épisode(s). Fichiers dans : {out_dir.resolve()}")
 
 

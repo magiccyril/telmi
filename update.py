@@ -1,0 +1,426 @@
+#!/usr/bin/env python3
+"""
+Met à jour tous les packs déclarés dans podcasts.json : télécharge les nouveaux épisodes et
+régénère uniquement les packs qui ont changé, sans poser de question.
+
+Usage : python3 update.py                  # tous les packs
+        python3 update.py poupouche        # seulement les packs dont le titre contient « poupouche »
+        python3 update.py --dry-run        # montre ce que donnent les filtres, sans rien télécharger
+        python3 update.py --force bestioles  # régénère le pack même sans nouvel épisode
+        python3 update.py --add [URL]      # ajoute un podcast (recherche Radio France, ou URL / flux RSS)
+        python3 update.py --intro 32 nicolas  # le générique commence à 32 s : coupe ce qui précède
+        python3 update.py --install /Volumes/SD  # copie les packs nouveaux ou modifiés sur la carte SD
+
+Format d'une entrée de podcasts.json :
+  title       titre du pack (lu en TTS), donne aussi le nom du dossier et du ZIP
+  radiofrance id de l'émission Radio France   ┐ l'un ou l'autre
+  rss         URL d'un flux RSS               ┘
+  include     (optionnel) mots dont au moins un doit figurer dans le titre de l'épisode
+  exclude     (optionnel) mots qui excluent l'épisode
+              (insensible à la casse et aux accents)
+  question    (optionnel) question du menu, sinon « Quelle histoire veux-tu écouter ? »
+  folder      (optionnel) dossier des MP3, sinon dérivé du titre
+  sections    (à la place de la source) liste de sous-packs, chacun avec title, la source et
+              optionnellement include / exclude / folder : on choisit la section, puis l'épisode
+  intro       (optionnel, sur un pack ou une section) extrait du générique, posé par --intro :
+              tout ce qui le précède (les pubs) est coupé
+  uuid        identifiant fixe du pack : Telmi le reconnaît d'une génération à l'autre
+  version     dernière version générée (0 = jamais générée), incrémentée à chaque génération
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+import unicodedata
+import uuid
+from pathlib import Path
+from typing import Optional
+
+from download_podcast import (
+    assign_stems, dedupe_episodes, episode_order, filter_episodes, find_existing, get_show_id, normalize, pick_show_interactively,
+    radiofrance_episodes, rss_episodes, safe_folder_name, sync_folder,
+)
+from generate_pack import DEFAULT_QUESTION, build_grouped_pack, build_pack, pack_slug
+from intro import save_reference, trim_folder
+
+ROOT = Path(__file__).parent
+CONFIG = ROOT / "podcasts.json"
+INTROS = "intros"  # extraits de générique, à côté de podcasts.json
+# MP3 et packs : dataset TrueNAS tank/media/stories, vu par le partage SMB « Media ».
+DEFAULT_DATA = Path(os.environ.get("TELMI_DATA", "/Volumes/Media/stories/telmi"))
+
+
+def load_config() -> list:
+    entries = json.loads(CONFIG.read_text())
+    changed = False
+    for entry in entries:
+        if not entry.get("uuid"):
+            entry["uuid"] = str(uuid.uuid4())
+            changed = True
+        entry.setdefault("version", 0)
+    if changed:
+        save_config(entries)
+    return entries
+
+
+def save_config(entries: list) -> None:
+    CONFIG.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
+
+
+def fetch(entry: dict, cache: dict):
+    """Récupère les épisodes de la source, une seule fois par source (plusieurs packs peuvent
+    filtrer le même podcast)."""
+    key = source_key(entry)
+    if key not in cache:
+        if key[0] == "rss":
+            cache[key] = rss_episodes(entry["rss"])
+        else:
+            cache[key] = radiofrance_episodes(entry["radiofrance"], entry["title"])
+    return cache[key]
+
+
+def source_dir(source: dict, data: Path) -> Path:
+    return data / source.get("folder", safe_folder_name(source["title"]))
+
+
+def source_key(source: dict) -> tuple:
+    return ("rss", source["rss"]) if "rss" in source else ("radiofrance", source["radiofrance"])
+
+
+def taken_by_siblings(section: dict, sections: list, cache: dict) -> set:
+    """Pour une section `"others": true` : les titres déjà retenus par les autres sections de la
+    même source. La section « reste » prend tout le reste, y compris les nouveaux épisodes qu'aucun
+    filtre ne prévoit encore."""
+    taken = set()
+    for sib in sections:
+        if sib is section or sib.get("others") or source_key(sib) != source_key(section):
+            continue
+        _, _, episodes = fetch(sib, cache)
+        taken |= {ep["title"] for ep in filter_episodes(episodes, sib.get("include"), sib.get("exclude"))}
+    return taken
+
+
+def sync_source(source: dict, args, cache: dict, indent: str = "  ", skip: Optional[set] = None,
+                order: Optional[str] = None):
+    """Télécharge les épisodes d'une source (un pack simple ou une section) dans son dossier et
+    coupe les pubs si un générique est connu. `skip` : titres à ignorer (section « reste »).
+    Renvoie (dossier, nombre de fichiers ajoutés ou modifiés), ou None si la source n'a rien donné."""
+    _, cover, episodes = fetch(source, cache)
+    episodes = filter_episodes(episodes, source.get("include"), source.get("exclude"))
+    if skip:
+        episodes = [ep for ep in episodes if ep["title"] not in skip]
+    if source.get("order", order) == "episode":
+        episodes = episode_order(episodes)
+    if not episodes:
+        print(f"{indent}Aucun épisode ne correspond au filtre.")
+        return None
+    if source.get("include") or source.get("exclude"):
+        # Couverture = celle de l'épisode retenu le plus récent, plus parlante que celle du
+        # podcast entier quand on n'en garde qu'une série.
+        cover = episodes[0]["image_url"] or cover
+
+    out_dir = source_dir(source, args.data)
+
+    if args.dry_run:
+        episodes = dedupe_episodes(assign_stems(episodes))
+        missing = [ep for ep in episodes
+                   if not out_dir.is_dir() or not find_existing(out_dir, ep["title"], ep["stem"])]
+        print(f"{indent}{len(episodes)} épisode(s) retenu(s), {len(missing)} à télécharger")
+        for ep in missing[:10]:
+            print(f"{indent}  + {ep['title']}")
+        if len(missing) > 10:
+            print(f"{indent}  … et {len(missing) - 10} autre(s)")
+        return out_dir, len(missing)
+
+    changed = sync_folder(episodes, out_dir, cover)
+    if source.get("intro"):
+        changed += trim_folder(out_dir, ROOT / source["intro"], indent)
+    return out_dir, changed
+
+
+# --- --add ---
+
+def add_podcast(url: str, entries: list) -> dict:
+    """Ajoute une entrée à podcasts.json, depuis la recherche Radio France (sans URL), une URL
+    radiofrance.fr ou l'URL d'un flux RSS."""
+    if not url:
+        show_id, show_title = pick_show_interactively()
+        source = {"radiofrance": show_id}
+    elif "radiofrance.fr" in url:
+        show_id, show_title = get_show_id(url.rstrip("/").split("/")[-1])
+        source = {"radiofrance": show_id}
+    else:
+        show_title, _, episodes = rss_episodes(url)
+        print(f"Flux RSS : {show_title} ({len(episodes)} épisodes)")
+        source = {"rss": url}
+
+    def sources(e):
+        return [e] + e.get("sections", [])
+    for e in entries:
+        if any(src.get(k) == v for src in sources(e) for k, v in source.items()):
+            print(f"⚠ Cette source alimente déjà « {e['title']} ». Pour un deuxième pack, "
+                  f"pense à filtrer les épisodes avec include / exclude.")
+
+    title = input(f"Titre du pack [{show_title}] : ").strip() or show_title
+    entry = {"title": title, **source, "uuid": str(uuid.uuid4()), "version": 0}
+    entries.append(entry)
+    save_config(entries)
+    print(f"Ajouté à podcasts.json : « {title} »")
+    return entry
+
+
+# --- --intro ---
+
+def find_source(entries: list, names: list):
+    """La source (pack simple ou section) désignée par `names`, et le pack qui la contient."""
+    wanted = [normalize(n) for n in names]
+    hits = []
+    for entry in entries:
+        for src in entry.get("sections") or [entry]:
+            if all(w in normalize(src["title"]) for w in wanted):
+                hits.append((entry, src))
+    if len(hits) != 1:
+        found = ", ".join(f"« {src['title']} »" for _, src in hits) or "aucun"
+        raise SystemExit(f"--intro doit désigner un seul pack ou une seule section (trouvé : {found}).")
+    return hits[0]
+
+
+def set_intro(entries: list, names: list, seconds: float, ref_mp3: Optional[Path], data: Path) -> dict:
+    """Enregistre le générique de la source désignée et le déclare dans podcasts.json.
+    Renvoie le pack à régénérer."""
+    entry, src = find_source(entries, names)
+    if ref_mp3 is None:
+        mp3s = sorted(source_dir(src, data).glob("*.mp3"))
+        if not mp3s:
+            raise SystemExit(f"Aucun MP3 dans {source_dir(src, data)} : lance d'abord update.py.")
+        ref_mp3 = mp3s[0]
+    ref = Path(INTROS) / f"{safe_folder_name(src['title'])}.wav"
+    save_reference(ref_mp3, seconds, ROOT / ref)
+    src["intro"] = str(ref)
+    save_config(entries)
+    print(f"Générique de « {src['title']} » pris dans {ref_mp3.name} à {seconds:g} s → {ref}")
+    return entry
+
+
+# --- --install ---
+
+def _strip_accents(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not "̀" <= c <= "ͯ")
+
+
+def telmi_dir_name(md: dict) -> str:
+    """Nom du dossier d'une histoire sur la carte, calculé comme Telmi Sync
+    (generateDirNameStory) : <catégorie>_<âge>_<titre>_<uuid>."""
+    def norm(text: str) -> str:
+        return re.sub(r"[^a-zA-Z0-9\-.]+", " ", _strip_accents(text))
+    age = md.get("age")
+    age_str = "" if age is None else f"{int(age):02d}"[:2]
+    uid = re.sub(r"[^a-z0-9]+", "-", _strip_accents(md["uuid"]).lower())
+    return f"{norm(md.get('category') or '')[:32]}_{age_str}_{norm(md['title'])[:32]}_{uid[:36]}"
+
+
+def rmtree_sd(path: Path) -> None:
+    """shutil.rmtree, en ignorant les fichiers déjà disparus. Sur une carte FAT, macOS accompagne
+    chaque fichier d'un `._<nom>` (attributs étendus) et le supprime avec lui. rmtree, qui l'a
+    listé juste avant, échouait alors en voulant l'effacer à son tour (FileNotFoundError)."""
+    def ignore_missing(func, p, exc_info):
+        if not issubclass(exc_info[0], FileNotFoundError):
+            raise exc_info[1]
+    shutil.rmtree(path, onerror=ignore_missing)
+
+
+def installed_stories(stories: Path) -> dict:
+    """uuid → [(dossier, version)] des histoires présentes sur la carte."""
+    found: dict = {}
+    for d in stories.iterdir():
+        md_path = d / "metadata.json"
+        if d.name.startswith(".") or not md_path.is_file():
+            continue
+        try:
+            md = json.loads(md_path.read_text())
+            found.setdefault(md["uuid"], []).append((d, int(md.get("version") or 0)))
+        except (ValueError, KeyError):
+            continue
+    return found
+
+
+def install_packs(entries: list, data: Path, sd: Path) -> None:
+    """Copie sur la carte les packs absents ou plus récents que la version installée, en
+    remplaçant l'ancienne version (même UUID, même si le titre a changé)."""
+    stories = sd / "Stories"
+    stories.mkdir(exist_ok=True)
+    installed = installed_stories(stories)
+    print(f"\nInstallation sur {sd} :")
+    copied = 0
+    for entry in entries:
+        pack_dir = data / f"{pack_slug(entry['title'])}_pack"
+        if not (pack_dir / "metadata.json").is_file():
+            continue
+        md = json.loads((pack_dir / "metadata.json").read_text())
+        current = installed.get(md["uuid"], [])
+        if any(v >= int(md["version"]) for _, v in current):
+            continue
+        tmp = stories / f".telmi_tmp_{md['uuid']}"
+        if tmp.exists():
+            rmtree_sd(tmp)
+        # copyfile plutôt que copy2 : pas d'attributs étendus, donc pas de fichiers ._ sur la carte
+        shutil.copytree(pack_dir, tmp, copy_function=shutil.copyfile)
+        for old, _ in current:
+            rmtree_sd(old)
+        tmp.rename(stories / telmi_dir_name(md))
+        print(f"  {'mis à jour' if current else 'ajouté'} : {entry['title']} (version {md['version']})")
+        copied += 1
+    if not copied:
+        print("  La carte est déjà à jour.")
+
+
+# --- Main ---
+
+def main() -> None:
+    # Affichage ligne par ligne, même quand la sortie passe par un pipe (`| tee update.log`)
+    sys.stdout.reconfigure(line_buffering=True)
+    parser = argparse.ArgumentParser(description="Met à jour les packs Telmi déclarés dans podcasts.json")
+    parser.add_argument("names", nargs="*", help="ne traiter que les packs dont le titre contient ces mots")
+    parser.add_argument("--dry-run", action="store_true", help="afficher les épisodes retenus sans rien télécharger")
+    parser.add_argument("--force", action="store_true", help="régénérer le pack même sans nouvel épisode")
+    parser.add_argument("--data", type=Path, default=DEFAULT_DATA,
+                        help=f"dossier qui contient les MP3 et les packs (défaut : $TELMI_DATA, sinon {DEFAULT_DATA})")
+    parser.add_argument("--add", nargs="?", const="", metavar="URL",
+                        help="ajouter un podcast : recherche Radio France, ou URL radiofrance.fr / flux RSS")
+    parser.add_argument("--intro", type=float, metavar="SECONDE",
+                        help="le générique commence à cette seconde (dans le 1er MP3 du pack, ou --from) : "
+                             "les pubs qui le précèdent sont coupées dans tous les épisodes")
+    parser.add_argument("--from", dest="intro_from", type=Path, metavar="MP3",
+                        help="avec --intro : épisode où le générique a été repéré")
+    parser.add_argument("--install", type=Path, metavar="CARTE_SD",
+                        help="copier sur la carte SD de la Miyoo les packs absents ou plus récents")
+    args = parser.parse_args()
+
+    # Ne jamais créer le dossier : partage SMB non monté = /Volumes/Media absent, et on écrirait
+    # les MP3 sur le disque local du Mac sans s'en rendre compte.
+    if not args.data.is_dir():
+        raise SystemExit(f"Dossier de données introuvable : {args.data}\n"
+                         "Monte le partage (Finder → ⌘K → smb://192.168.81.12/Media) ou passe --data.")
+
+    if args.install and not args.install.is_dir():
+        raise SystemExit(f"Carte SD introuvable : {args.install}")
+
+    entries = load_config()
+    if args.add is not None:
+        entry = add_podcast(args.add, entries)
+        if input("Télécharger et générer le pack maintenant ? [O/n] ").strip().lower() in ("n", "non"):
+            print(f"Plus tard : python3 update.py --dry-run \"{entry['title']}\" pour vérifier, "
+                  f"puis sans --dry-run pour télécharger.")
+            return
+        entries_todo = [entry]
+    elif args.intro is not None:
+        if not args.names:
+            raise SystemExit("--intro : indique le pack ou la section, ex. update.py --intro 32 nicolas")
+        entries_todo = [set_intro(entries, args.names, args.intro, args.intro_from, args.data)]
+    elif args.names:
+        wanted = [normalize(n) for n in args.names]
+
+        def matches(entry: dict) -> bool:
+            # Le titre du pack ou celui d'une de ses sections
+            titles = [entry["title"]] + [sec["title"] for sec in entry.get("sections", [])]
+            return any(w in normalize(t) for w in wanted for t in titles)
+
+        entries_todo = [e for e in entries if matches(e)]
+    else:
+        entries_todo = entries
+    if not entries_todo:
+        raise SystemExit("Aucun pack ne correspond.")
+
+    cache: dict = {}
+    built, failed = [], []
+    to_sort = []  # (pack, section « reste », nombre d'épisodes arrivés)
+
+    for entry in entries_todo:
+        title = entry["title"]
+        print(f"\n=== {title}")
+        sections = entry.get("sections")
+        try:
+            if sections:
+                synced = []
+                for section in sections:
+                    print(f"  -- {section['title']}")
+                    skip = taken_by_siblings(section, sections, cache) if section.get("others") else None
+                    # Alerte seulement pour ce qui arrive après le premier téléchargement
+                    known = source_dir(section, args.data).is_dir()
+                    result = sync_source(section, args, cache, indent="     ", skip=skip,
+                                         order=entry.get("order"))
+                    if result:
+                        synced.append((section["title"], *result))
+                        if section.get("others") and known and result[1]:
+                            to_sort.append((title, section["title"], result[1]))
+            else:
+                result = sync_source(entry, args, cache)
+                synced = [(title, *result)] if result else []
+        except Exception as e:
+            print(f"  Erreur de lecture de la source : {e}")
+            failed.append(title)
+            continue
+        if args.dry_run or not synced:
+            continue
+
+        changed = sum(n for _, _, n in synced)
+        zip_path = args.data / f"{pack_slug(title)}.zip"
+        if not changed and zip_path.exists() and entry["version"] and not args.force:
+            print(f"  À jour.")
+            continue
+
+        print(f"  {changed} épisode(s) nouveau(x) ou modifié(s), génération du pack…")
+        version = entry["version"] + 1
+        question = entry.get("question", DEFAULT_QUESTION)
+        try:
+            if sections:
+                build_grouped_pack([(t, d.resolve()) for t, d, _ in synced], args.data.resolve(),
+                                   title, question, pack_uuid=entry["uuid"], version=version,
+                                   latest=entry.get("latest", 0))
+            else:
+                build_pack(synced[0][1].resolve(), title, question,
+                           pack_uuid=entry["uuid"], version=version)
+        except Exception as e:
+            print(f"  Erreur de génération : {e}")
+            failed.append(title)
+            continue
+        entry["version"] = version
+        save_config(load_config_merge(entry))
+        built.append(zip_path)
+
+    if to_sort:
+        print("\n" + "=" * 40)
+        print("Épisodes non classés (aucun mot-clé ne les prévoit), à ranger dans un thème si besoin :")
+        for pack, section, n in to_sort:
+            print(f"  {pack} › {section} : {n} épisode(s)" + (" à télécharger" if args.dry_run else " arrivé(s)"))
+        print("  → voir la liste avec : python3 update.py --dry-run \"<pack>\"")
+    if args.dry_run:
+        return
+    print("\n" + "=" * 40)
+    if built:
+        print("Packs régénérés :" if args.install else "Packs à importer dans Telmi Sync :")
+        for z in built:
+            print(f"  {z}")
+    else:
+        print("Rien de nouveau.")
+    if failed:
+        print(f"En échec : {', '.join(failed)}")
+    if args.install:
+        install_packs(entries_todo, args.data, args.install)
+
+
+def load_config_merge(updated: dict) -> list:
+    """Relit podcasts.json et n'y met à jour que la version de ce pack, pour ne pas écraser une
+    modification faite à la main pendant que le script tournait."""
+    entries = json.loads(CONFIG.read_text())
+    for entry in entries:
+        if entry.get("uuid") == updated["uuid"]:
+            entry["version"] = updated["version"]
+    return entries
+
+
+if __name__ == "__main__":
+    main()
